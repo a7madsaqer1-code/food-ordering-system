@@ -27,12 +27,12 @@ class MenuItem:
 
     @staticmethod
     def findAvailableItems():
-        """Return the items that customers can order (Browse Menu, step 3)."""
+        """Return the items that customers can order, oldest first (Browse Menu, step 3)."""
         connection = getConnection()
         try:
             rows = connection.execute(
                 "SELECT * FROM menu_items WHERE is_available = 1 "
-                "ORDER BY category, name").fetchall()
+                "ORDER BY item_id").fetchall()     # categories keep the order they were added in
         finally:
             connection.close()
         return [MenuItem.fromRow(row) for row in rows]

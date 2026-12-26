@@ -2,22 +2,53 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
-    // ---- Place Order page: show the order total while the customer types ----
+    // ---- Place Order page: + / - buttons, order summary and total ----
     var orderForm = document.getElementById("orderForm");
     if (orderForm) {
-        var updateTotal = function () {
-            var total = 0;
-            orderForm.querySelectorAll("input.qty").forEach(function (box) {
-                var quantity = parseInt(box.value, 10) || 0;
-                total += quantity * parseFloat(box.dataset.price);
+        var boxes = orderForm.querySelectorAll("input.qty");
+
+        var updateSummary = function () {
+            var total = 0, list = document.getElementById("summaryList");
+            list.textContent = "";
+            boxes.forEach(function (box) {
+                var quantity = Math.max(0, Math.min(50, parseInt(box.value, 10) || 0));
+                if (quantity > 0) {
+                    var lineTotal = quantity * parseFloat(box.dataset.price);
+                    total += lineTotal;
+                    // textContent (not innerHTML), so an item name can never run as code
+                    var li = document.createElement("li");
+                    var name = document.createElement("span");
+                    var price = document.createElement("span");
+                    name.textContent = quantity + " \u00d7 " + box.dataset.name;
+                    price.textContent = "\u20aa" + lineTotal.toFixed(2);
+                    li.appendChild(name);
+                    li.appendChild(price);
+                    list.appendChild(li);
+                }
             });
+            if (!list.children.length) {
+                var empty = document.createElement("li");
+                empty.className = "empty";
+                empty.textContent = "No items yet";
+                list.appendChild(empty);
+            }
             document.getElementById("total").textContent = "\u20aa" + total.toFixed(2);
             return total;
         };
-        orderForm.addEventListener("input", updateTotal);
+
+        orderForm.querySelectorAll("button.step").forEach(function (button) {
+            button.addEventListener("click", function () {
+                var box = button.parentNode.querySelector("input.qty");
+                var value = (parseInt(box.value, 10) || 0) + parseInt(button.dataset.step, 10);
+                box.value = Math.max(0, Math.min(50, value));
+                updateSummary();
+            });
+        });
+        orderForm.addEventListener("input", updateSummary);
+
         // Client-side check; the server checks the same rule again.
         orderForm.addEventListener("submit", function (event) {
-            if (updateTotal() === 0) {
+            if (updateSummary() === 0) {
                 event.preventDefault();
                 alert("Please select at least one item and enter a delivery address");
             }
@@ -35,6 +66,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // ---- Order Tracking page: refresh the statuses every 10 seconds ----
     if (document.querySelector("span[id^='status-']")) {
+        var steps = ["Pending", "Preparing", "Out for Delivery", "Delivered"];
         setInterval(function () {
             fetch("/api/order-status", { credentials: "same-origin" })
                 .then(function (response) { return response.json(); })
@@ -42,6 +74,13 @@ document.addEventListener("DOMContentLoaded", function () {
                     orders.forEach(function (order) {
                         var badge = document.getElementById("status-" + order.orderId);
                         if (badge) { badge.textContent = order.status; }
+                        var bar = document.getElementById("progress-" + order.orderId);
+                        if (bar) {
+                            var current = steps.indexOf(order.status);
+                            bar.querySelectorAll("li").forEach(function (li, i) {
+                                li.classList.toggle("done", i <= current);
+                            });
+                        }
                     });
                 })
                 .catch(function () { /* keep the last known status */ });

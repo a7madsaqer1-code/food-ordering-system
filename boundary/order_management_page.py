@@ -24,14 +24,21 @@ class OrderManagementPage:
         return self.displayOrders(result["orders"], user, message, isError)
 
     def displayOrders(self, ordersList, user, message="", isError=False):
-        """Show each order with a button that moves it to its next status (step 6)."""
+        """Show counters per status and each order with a button to its next status (step 6)."""
         flow = self.orderController.STATUS_FLOW
+        counts = {status: 0 for status in flow[:-1]}
+        for order in ordersList:
+            counts[order.status] += 1
+        stats = '<div class="stats"><div class="stat"><b>%d</b><span>Active orders</span></div>%s</div>' % (
+            len(ordersList), "".join('<div class="stat"><b>%d</b><span>%s</span></div>' % (n, e(s))
+                                     for s, n in counts.items()))
         rows = []
         for order in ordersList:
             nextStatus = flow[flow.index(order.status) + 1]
             rows.append(
-                '<tr><td>#%d</td><td>%s</td><td>%s</td><td>%s</td>'
-                '<td><span class="status">%s</span></td><td>'
+                '<tr><td data-label="Order">#%d</td><td data-label="Customer">%s</td>'
+                '<td data-label="Total">%s</td><td data-label="Address">%s</td>'
+                '<td data-label="Status"><span class="status">%s</span></td><td>'
                 '<form method="post" action="/manager/orders/status">'
                 '<input type="hidden" name="orderId" value="%d">'
                 '<input type="hidden" name="newStatus" value="%s">'
@@ -39,10 +46,10 @@ class OrderManagementPage:
                 % (order.orderId, e(order.customerName), money(order.totalAmount),
                    e(order.deliveryAddress), e(order.status), order.orderId,
                    e(nextStatus), e(nextStatus)))
-        content = ("<h1>Manage Orders</h1>" + messageBox(message, isError)
-                   + '<table><tr><th>Order</th><th>Customer</th><th>Total</th>'
-                     '<th>Delivery address</th><th>Status</th><th>Action</th></tr>'
-                   + "".join(rows) + "</table>")
+        content = ("<h1>Manage Orders</h1>" + messageBox(message, isError) + stats
+                   + '<table class="responsive"><thead><tr><th>Order</th><th>Customer</th><th>Total</th>'
+                     '<th>Delivery address</th><th>Status</th><th>Action</th></tr></thead><tbody>'
+                   + "".join(rows) + "</tbody></table>")
         return htmlResponse(renderPage("Manage Orders", content, user))
 
     def selectNewStatus(self, user, orderId, newStatus):

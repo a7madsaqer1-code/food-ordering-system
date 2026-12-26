@@ -4,7 +4,8 @@ order_tracking_page.py
 Boundary class OrderTrackingPage (Track Order Status, Section 2.3.4).
 """
 
-from boundary.view import e, htmlResponse, jsonResponse, messageBox, money, renderPage
+from boundary.view import (e, htmlResponse, jsonResponse, messageBox, money, renderPage,
+                           statusProgress)
 
 
 class OrderTrackingPage:
@@ -22,15 +23,17 @@ class OrderTrackingPage:
         return self.displayOrderStatus(result["orders"], user)
 
     def displayOrderStatus(self, orderStatusList, user):
-        """Show each order with its number, total, and status (step 6)."""
-        rows = "".join(
-            '<tr><td>#%d</td><td>%s</td><td>%s</td>'
-            '<td><span class="status" id="status-%d">%s</span></td></tr>'
-            % (o["orderId"], e(o["createdAt"]), money(o["totalAmount"]), o["orderId"], e(o["status"]))
+        """Show each order with its number, total, status, and a progress bar (step 6)."""
+        flow = self.orderController.STATUS_FLOW
+        cards = "".join(
+            '<div class="order-card"><div class="order-head"><strong>Order #%d</strong>'
+            '<span class="muted">%s</span><span class="price">%s</span>'
+            '<span class="status" id="status-%d">%s</span></div>%s</div>'
+            % (o["orderId"], e(o["createdAt"]), money(o["totalAmount"]), o["orderId"],
+               e(o["status"]), statusProgress(o["status"], o["orderId"], flow))
             for o in orderStatusList)
-        content = ('<h1>My Orders</h1><p class="hint">The status refreshes automatically.</p>'
-                   '<table><tr><th>Order</th><th>Date</th><th>Total</th><th>Status</th></tr>'
-                   + rows + "</table>")
+        content = ('<h1>My Orders</h1><p class="hint">The status refreshes automatically '
+                   'every 10 seconds.</p>' + cards)
         return htmlResponse(renderPage("My Orders", content, user,
                                        '<script src="/static/app.js"></script>'))
 

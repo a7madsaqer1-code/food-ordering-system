@@ -43,17 +43,17 @@ class MenuManagementPage:
             rows[-1] = rows[-1].replace("{f}", formId)
         content = (
             "<h1>Manage Menu Items</h1>" + messageBox(message, isError)
-            + '<h2>Add a new item</h2><form method="post" action="/manager/menu/add" class="inline">'
+            + '<div class="panel"><h2>Add a new item</h2><form method="post" action="/manager/menu/add" class="inline">'
               '<input name="name" placeholder="Name" required maxlength="100">'
               '<input name="description" placeholder="Description" maxlength="500">'
               '<input name="price" type="number" step="0.01" min="0.01" placeholder="Price" required>'
               '<input name="category" placeholder="Category" required maxlength="50">'
               '<label class="check"><input name="isAvailable" type="checkbox" checked> Available</label>'
-              '<button type="submit">Add Item</button></form>'
+              '<button type="submit">Add Item</button></form></div>'
             + '<h2>Current menu (%d items)</h2>' % len(menuItemsList)
-            + '<table class="manage"><tr><th>Name</th><th>Description</th><th>Price (%s)</th>'
+            + '<div class="table-wrap"><table class="manage"><tr><th>Name</th><th>Description</th><th>Price (%s)</th>'
               '<th>Category</th><th>Available</th><th></th><th></th></tr>' % money(0)[0]
-            + "".join(rows) + "</table>")
+            + "".join(rows) + "</table></div>")
         return htmlResponse(renderPage("Manage Menu", content, user,
                                        '<script src="/static/app.js"></script>'))
 
