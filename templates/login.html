@@ -1,0 +1,13 @@
+<div class="login-box">
+    <h1>Login</h1>
+    {{message}}
+    <form method="post" action="/login" novalidate>
+        <label>Email
+            <input type="email" name="email" value="{{email}}" autocomplete="username">
+        </label>
+        <label>Password
+            <input type="password" name="password" autocomplete="current-password">
+        </label>
+        <button type="submit">Login</button>
+    </form>
+</div>
